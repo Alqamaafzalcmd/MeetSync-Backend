@@ -1,0 +1,93 @@
+import User from "../models/user.model.js";
+import httpStatus from "http-status";
+import createSecretToken from "../utils/secretToken.js";
+import bcrypt, { hash } from "bcrypt";
+
+const tokenCookieOptions = {
+  httpOnly: true,
+  secure: false,
+  sameSite: "lax",
+  expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+  path: "/"
+};
+
+const signup = async (req, res) => {
+  const { name, username, password } = req.body;
+
+  if (!password || !username || !name) {
+    return res
+      .status(400)
+      .send({ message: "email, password and username are required" });
+  }
+
+  try {
+    const user = await User.findOne({ username });
+    console.log(user);
+    if (user) {
+      return res
+        .status(httpStatus.FOUND)
+        .json({ success: false, message: "User already exist !!!" });
+    }
+
+    const hashPassword = await bcrypt.hash(password, 10);
+
+    const newUser = new User({
+      name: name,
+      username: username,
+      password: hashPassword,
+    });
+
+    await newUser.save();
+
+    const token = createSecretToken(newUser._id);
+
+    //   newUser.token = token;
+    //   await newUser.save();
+
+    res.cookie("token", token, tokenCookieOptions);
+
+    //   req.flash("success", `Welcome ${newUser.username} to NexTrade`);
+
+    return res
+      .status(201)
+      .send({ message: "User signed in successfully", success: true, newUser });
+  } catch (err) {
+    console.log(err.message);
+    return res.status(500).json({ message: "Something went wrong !!!" });
+  }
+};
+
+const login = async (req, res) => {
+  const { name, username, password } = req.body;
+
+  if (!password || !username || !name) {
+    return res
+      .status(400)
+      .send({ message: "email, password and username are required" });
+  }
+
+  try {
+    const user = await User.findOne({ username });
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res
+        .status(httpStatus.NOT_FOUND)
+        .json({ message: "incorrect username or password" });
+    }
+
+    const token = await createSecretToken(user.id);
+    res.cookie("token", token, tokenCookieOptions);
+
+   console.log(res.getHeader("Set-Cookie"));
+
+    // req.flash("success", "user logged in successfully");
+    return res
+      .status(200)
+      .json({ message: "user logged in successfully", success: true, user });
+  } catch (err) {
+    console.log(err);
+    return res.status(500).json({ message: "Something went wrong !!!" });
+  }
+};
+
+export { login, signup };
+// module.exports.logout = async () => {};
