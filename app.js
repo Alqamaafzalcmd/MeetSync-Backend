@@ -3,28 +3,33 @@ import { createServer } from "node:http";
 import mongoose from "mongoose";
 import "dotenv/config";
 import { connectSocket } from "./src/controllers/socketManager.js";
-import authRouter from  "./src/routes/users.routes.js";
+import authRouter from "./src/routes/users.routes.js";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 
 const app = express();
 const server = createServer(app);
 const io = connectSocket(server);
 
-
 app.set("port", process.env.PORT || 8080);
-app.use(cors({ credentials: true }));
-app.use(express.json());
-app.use(express.urlencoded({extended: true }));
 
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  }),
+);
+
+app.use(express.json({ limit: "4kb" }));
+app.use(express.urlencoded({ limit: "4kb", extended: true }));
+app.use(cookieParser());
 
 app.use("/auth", authRouter);
-
 
 app.get("/", (req, res) => {
   console.log("In root path");
   return res.send("welcome to root path");
 });
-
 
 async function main() {
   // console.log(process.env.MONGO_URL);
