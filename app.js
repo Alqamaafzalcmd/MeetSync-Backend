@@ -44,10 +44,18 @@ main()
     console.log("Database Connection Failed ❌❌❌");
   });
 
-const start = async () => {
+io.on('connection', (socket) => {
+  console.log("a user is connected ...");
+  // socket.on('disconnect', () => {
+  //   console.log('user is disconnected ...');
+  // })
+});
+
+
+const startServer = async () => {
   server.listen(app.get("port"), () => {
     console.log("Listening on port 8080 ...");
   });
 };
 
-start();
+startServer();

@@ -23,7 +23,6 @@ const signup = async (req, res) => {
 
   try {
     const user = await User.findOne({ username });
-    console.log(user);
     if (user) {
       return res
         .status(httpStatus.FOUND)
@@ -59,17 +58,22 @@ const signup = async (req, res) => {
 };
 
 const login = async (req, res) => {
-  console.log("login request detected ....")
-  const { name, username, password, email } = req.body;
+  const { username_email, password } = req.body;
+  console.log("login request ....");
 
-  if (!password || !username || !name || !email) {
-    return res
-      .status(400)
-      .send({ message: "email, password and username are required" });
+  if (!password || !username_email) {
+    return res.status(400).json({
+      message: "Username/email and password are required",
+    });
   }
 
   try {
-    const user = await User.findOne({ username });
+    const user = await User.findOne({
+      $or: [{ username: username_email }, { email: username_email }],
+    });
+
+    console.log(user);
+
     if (!user || !(await bcrypt.compare(password, user.password))) {
       return res
         .status(httpStatus.NOT_FOUND)
